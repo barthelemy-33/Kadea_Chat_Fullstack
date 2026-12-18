@@ -26,6 +26,13 @@ export const loginValidator = vine.create({
 })
 
 /**
+ * Validator to use when asking for a password reset link
+ */
+export const forgotPasswordValidator = vine.create({
+  email: email(),
+})
+
+/**
  * Validator to use when asking for a new confirmation link
  */
 export const resendVerificationValidator = vine.create({

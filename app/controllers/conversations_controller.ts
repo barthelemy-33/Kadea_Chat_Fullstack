@@ -3,7 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import User from '#models/user'
 import Conversation from '#models/conversation'
 import Message from '#models/message'
-import { groupValidator } from '#validators/conversation'
+import { groupValidator, userIdValidator } from '#validators/conversation'
 import { buildConversationItems } from '#services/conversation_list'
 import transmit from '@adonisjs/transmit/services/main'
 import UserBlock from '#models/user_block'
@@ -63,7 +63,8 @@ export default class ConversationsController {
 
   async store({ auth, request, response, session }: HttpContext) {
     const me = auth.user!
-    const other = await User.find(request.input('userId'))
+    const { userId } = await request.validateUsing(userIdValidator)
+    const other = await User.find(userId)
 
     if (!other || other.id === me.id) {
       session.flash('error', 'Une erreur est survenue, réessaie.')

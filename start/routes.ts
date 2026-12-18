@@ -12,6 +12,15 @@ import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
 import transmit from '@adonisjs/transmit/services/main'
 
+/**
+ * Les identifiants dans les adresses doivent être des nombres entiers d'au plus 9 chiffres
+ * (un entier PostgreSQL s'arrête à 2 147 483 647) : « /conversations/abc » ou un nombre
+ * trop grand donnent une page 404 au lieu d'une erreur de base de données
+ */
+const idMatcher = { match: /^\d{1,9}$/, cast: (value: string) => Number(value) }
+router.where('id', idMatcher)
+router.where('userId', idMatcher)
+
 router.on('/').render('pages/home').as('home')
 
 router

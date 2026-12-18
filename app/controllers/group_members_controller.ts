@@ -4,6 +4,7 @@ import Conversation from '#models/conversation'
 import User from '#models/user'
 import { DateTime } from 'luxon'
 import transmit from '@adonisjs/transmit/services/main'
+import { userIdValidator } from '#validators/conversation'
 
 export default class GroupMembersController {
   async store({ params, request, response, auth, session }: HttpContext) {
@@ -13,10 +14,8 @@ export default class GroupMembersController {
       throw new ForbiddenException()
     }
 
-    const user = await User.query()
-      .where('id', request.input('userId'))
-      .whereNotNull('emailVerifiedAt')
-      .first()
+    const { userId } = await request.validateUsing(userIdValidator)
+    const user = await User.query().where('id', userId).whereNotNull('emailVerifiedAt').first()
 
     if (!user) {
       session.flash('error', 'Utilisateur introuvable.')

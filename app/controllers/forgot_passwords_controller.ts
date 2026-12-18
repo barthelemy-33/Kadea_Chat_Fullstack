@@ -4,6 +4,7 @@ import UserToken from '#models/user_token'
 import env from '#start/env'
 import ResetPasswordNotification from '#mails/reset_password_notification'
 import mail from '@adonisjs/mail/services/main'
+import { forgotPasswordValidator } from '#validators/user'
 
 export default class ForgotPasswordsController {
   // Affichage de la page
@@ -13,7 +14,7 @@ export default class ForgotPasswordsController {
 
   // Création du token de réinitialisation et envoi de l'e-mail
   async store({ request, response, session }: HttpContext) {
-    const email = request.input('email')
+    const { email } = await request.validateUsing(forgotPasswordValidator)
     const user = await User.findBy('email', email)
 
     if (user) {
