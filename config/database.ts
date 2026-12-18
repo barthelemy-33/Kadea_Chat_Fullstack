@@ -49,6 +49,19 @@ const dbConfig = defineConfig({
         user: env.get('DB_USER'),
         password: env.get('DB_PASSWORD'),
         database: env.get('DB_DATABASE'),
+        // Neon refuse les connexions non chiffrées : DB_SSL=true en production.
+        // Le certificat de Neon est vérifié (pas de rejectUnauthorized: false).
+        ssl: env.get('DB_SSL', false) ? { rejectUnauthorized: true } : false,
+      },
+      /**
+       * Neon met la base en veille après quelques minutes sans activité et ferme
+       * alors les connexions ouvertes : on n'en garde aucune en réserve, et une
+       * connexion inutilisée est libérée au bout de 30 secondes.
+       */
+      pool: {
+        min: 0,
+        max: 10,
+        idleTimeoutMillis: 30_000,
       },
       migrations: {
         naturalSort: true,

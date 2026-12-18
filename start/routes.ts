@@ -99,3 +99,4 @@ transmit.registerRoutes((route) => {
     route.middleware(middleware.auth())
   }
 })
+router.get('/health', ({ response }) => response.ok({ status: 'ok' }))

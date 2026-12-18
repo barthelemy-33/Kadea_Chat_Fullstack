@@ -23,7 +23,7 @@ Projet réalisé pour Kadea Academy, dans le cadre du capstone de la formation d
 | E-mails                       | AdonisJS Mail : SMTP en développement, API Brevo en production                       |
 | Photos et fichiers            | Cloudinary (fichiers privés, en mode « authenticated »)                              |
 | Style                         | CSS maison basé sur des variables (thèmes clair et sombre), police Plus Jakarta Sans |
-| Hébergement                   | Render (service web et base PostgreSQL)                                              |
+| Hébergement                   | Render (service web) et Neon (base PostgreSQL)                                       |
 
 ---
 
@@ -168,6 +168,7 @@ Le fichier `.env.example` liste toutes les variables, sans valeurs secrètes, av
 | `DB_USER`                                                              | Utilisateur de la base                                                 |
 | `DB_PASSWORD`                                                          | Mot de passe de la base                                                |
 | `DB_DATABASE`                                                          | Nom de la base                                                         |
+| `DB_SSL`                                                               | `true` pour Neon (connexion chiffrée obligatoire), `false` en local    |
 | `MAIL_MAILER`                                                          | `smtp` (développement) ou `brevo` (production)                         |
 | `MAIL_FROM_NAME`                                                       | Nom de l'expéditeur des e-mails                                        |
 | `MAIL_FROM_ADDRESS`                                                    | Adresse de l'expéditeur (vérifiée chez Brevo en production)            |
@@ -300,11 +301,12 @@ Les schémas sont disponibles ici : https://app.diagrams.net/#G1vIbRfsvbmDbNGVsN
 
 ## Déploiement
 
-L'application est déployée sur Render, depuis la branche `main`.
+L'application est déployée sur Render, depuis la branche `main`. La base PostgreSQL est hébergée chez Neon.
 
 - **Build :** `npm ci --include=dev && node ace build && cd build && npm ci --omit=dev`
 - **Démarrage :** `cd build && node ace migration:run --force && node bin/server.js`
 - Les variables d'environnement sont renseignées dans les réglages de l'hébergeur, pas dans le dépôt.
+- Base Neon : les variables `DB_*` reprennent les valeurs de la chaîne de connexion fournie par Neon (adresse **directe**, sans `-pooler`), avec `DB_SSL=true`. Neon met la base en veille après quelques minutes sans activité : la première requête qui suit peut prendre une seconde de plus, et l'application ne garde aucune connexion inutilisée.
 - En production, les e-mails passent par l'API de Brevo, parce que les services web gratuits de Render ne peuvent pas utiliser les ports SMTP.
 - Les photos de profil et les fichiers partagés sont stockés chez Cloudinary, parce que le disque d'un service Render est effacé à chaque déploiement. Les fichiers partagés y sont en mode « authenticated » : le serveur les lit avec un lien signé valable 5 minutes et les transmet au navigateur après avoir vérifié les droits.
 
