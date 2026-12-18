@@ -89,7 +89,16 @@
                     </div>
                   @end
 
-                  <p class="kc-msg__text" data-body x-show="!editing">
+                  @let(attachment = attachmentOf(message))
+                  @if(attachment)
+                    @include('partials/attachment')
+                  @end
+
+                  <p
+                    class="kc-msg__text {{ !message.content && !message.deletedAt ? 'kc-msg__text--empty' : '' }}"
+                    data-body
+                    x-show="!editing"
+                  >
                     @if(message.deletedAt)
                       <em class="kc-deleted">
                         Ce message a été supprimé le
@@ -109,7 +118,7 @@
                         <input
                           type="text"
                           name="content"
-                          value="{{ message.content }}"
+                          value="{{ message.content || '' }}"
                           autocomplete="off"
                           required
                           maxlength="2000"
@@ -264,13 +273,28 @@
       routeParams: { id: conversation.id },
       method: 'POST',
       class: 'kc-composer',
+      enctype: 'multipart/form-data',
     })
+      <div class="kc-composer__extra" data-composer-extra hidden>
+        <p class="kc-composer__error" data-composer-error hidden></p>
+        <div class="kc-attach-preview" data-attach-preview hidden>
+          @svg('lucide:paperclip', { width: 18, height: 18 })
+          <span class="kc-attach-preview__name" data-attach-name></span>
+          <span class="kc-attach-preview__size" data-attach-size></span>
+          <button type="button" class="kc-icon-btn" data-attach-clear aria-label="Retirer le fichier">
+            @svg('lucide:x', { width: 18, height: 18 })
+          </button>
+        </div>
+      </div>
+      <label class="kc-attach-btn" aria-label="Joindre une image ou un document" title="Joindre une image ou un document (10 Mo max.)">
+        @svg('lucide:paperclip', { width: 22, height: 22 })
+        <input type="file" name="file" accept="{{ acceptedFiles }}" data-attach-input hidden />
+      </label>
       <input
         type="text"
         name="content"
         placeholder="Écris un message"
         autocomplete="off"
-        required
         maxlength="2000"
       />
       <button type="submit" class="kc-send" aria-label="Envoyer">

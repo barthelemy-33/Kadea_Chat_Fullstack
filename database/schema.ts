@@ -50,7 +50,7 @@ export class ConversationSchema extends BaseModel {
 }
 
 export class MessageSchema extends BaseModel {
-  static $columns = ['content', 'conversationId', 'createdAt', 'deletedAt', 'editedAt', 'id', 'senderId', 'type', 'updatedAt'] as const
+  static $columns = ['content', 'conversationId', 'createdAt', 'deletedAt', 'editedAt', 'fileKey', 'fileMime', 'fileName', 'fileSize', 'fileStorage', 'id', 'senderId', 'type', 'updatedAt'] as const
   $columns = MessageSchema.$columns
   @column()
   declare content: string | null
@@ -62,6 +62,16 @@ export class MessageSchema extends BaseModel {
   declare deletedAt: DateTime | null
   @column.dateTime()
   declare editedAt: DateTime | null
+  @column()
+  declare fileKey: string | null
+  @column()
+  declare fileMime: string | null
+  @column()
+  declare fileName: string | null
+  @column()
+  declare fileSize: number | null
+  @column()
+  declare fileStorage: string | null
   @column({ isPrimary: true })
   declare id: number
   @column()

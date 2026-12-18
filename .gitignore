@@ -24,3 +24,6 @@ yarn-error.log
 
 # Platform specific
 .DS_Store
+
+# Fichiers joints stockés en local (développement sans Cloudinary)
+storage

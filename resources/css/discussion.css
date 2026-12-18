@@ -482,3 +482,152 @@
   font-weight: 500;
   color: var(--muted);
 }
+
+/* Fichiers joints */
+.kc-composer {
+  flex-wrap: wrap;
+}
+.kc-composer__extra {
+  flex-basis: 100%;
+  display: grid;
+  gap: 6px;
+}
+.kc-composer__extra[hidden] {
+  display: none;
+}
+.kc-composer__error {
+  color: var(--danger);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.kc-attach-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 6px 6px 12px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 14px;
+}
+.kc-attach-preview[hidden] {
+  display: none;
+}
+.kc-attach-preview__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--ink);
+}
+.kc-attach-preview__size {
+  flex: none;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.kc-attach-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 46px;
+  border-radius: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.kc-attach-btn:hover,
+.kc-attach-btn:focus-within {
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+.kc-msg__text--empty {
+  display: none;
+}
+
+/* Image dans une bulle */
+.kc-attach-img {
+  display: block;
+  margin: -2px -4px 6px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--line);
+}
+.kc-attach-img img {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  max-height: 320px;
+  object-fit: cover;
+}
+
+/* Document dans une bulle */
+.kc-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 220px;
+  max-width: 320px;
+  margin-bottom: 6px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--line);
+}
+:root[data-theme='dark'] .kc-file {
+  background: rgba(0, 0, 0, 0.18);
+}
+.kc-file__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--brand);
+  color: var(--btn-fg);
+}
+.kc-file__info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  color: inherit;
+  text-decoration: none;
+}
+.kc-file__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 14px;
+}
+.kc-file__meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+.kc-file__dl {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--brand);
+}
+.kc-file__dl:hover {
+  background: var(--brand-soft);
+}
+
+/* Le fichier joint occupe toute la largeur de la bulle, la légende passe dessous */
+.kc-bubble > .kc-attach-img,
+.kc-bubble > .kc-file {
+  flex-basis: 100%;
+}
+.kc-bubble > .kc-attach-img {
+  max-width: 300px;
+}

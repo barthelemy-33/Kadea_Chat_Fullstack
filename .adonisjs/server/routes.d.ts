@@ -39,6 +39,7 @@ export type ScannedRoutes = {
     'conversations.typing': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'presence.beat': { paramsTuple?: []; params?: {} }
     'deliveries.store': { paramsTuple?: []; params?: {} }
+    'attachments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'blocks.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'blocks.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'event_stream': { paramsTuple?: []; params?: {} }
@@ -60,6 +61,7 @@ export type ScannedRoutes = {
     'groups.new': { paramsTuple?: []; params?: {} }
     'search': { paramsTuple?: []; params?: {} }
     'conversations.reads': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'attachments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'event_stream': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
@@ -77,6 +79,7 @@ export type ScannedRoutes = {
     'groups.new': { paramsTuple?: []; params?: {} }
     'search': { paramsTuple?: []; params?: {} }
     'conversations.reads': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'attachments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'event_stream': { paramsTuple?: []; params?: {} }
   }
   POST: {

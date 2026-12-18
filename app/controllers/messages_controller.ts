@@ -1,7 +1,9 @@
 import ForbiddenException from '#exceptions/forbidden_exception'
 import Conversation from '#models/conversation'
 import type { HttpContext } from '@adonisjs/core/http'
-import { messageValidator } from '#validators/message'
+import { messageValidator, attachmentValidator } from '#validators/message'
+import { saveFile, deleteFile, isImage } from '#services/file_storage'
+import { messagePayload } from '#services/message_payload'
 import Message from '#models/message'
 import { DateTime } from 'luxon'
 import transmit from '@adonisjs/transmit/services/main'
@@ -28,7 +30,9 @@ async function blockedReason(conversation: Conversation, me: User) {
 }
 
 export default class MessagesController {
-  async store({ request, response, params, auth, session }: HttpContext) {
+  async store({ request, response, params, auth, session, logger }: HttpContext) {
+    const wantsJson = !!request.header('accept')?.includes('application/json')
+
     // Recherche de la conversation
 
     const conversation = await Conversation.findOrFail(params.id)
@@ -43,54 +47,72 @@ export default class MessagesController {
 
     const blocked = await blockedReason(conversation, auth.user!)
     if (blocked) {
-      if (request.header('accept')?.includes('application/json')) {
+      if (wantsJson) {
         return response.forbidden({ message: blocked })
       }
       session.flash('error', blocked)
       return response.redirect().toRoute('conversations.show', { id: conversation.id })
     }
 
-    // Verification du message
+    let message: Message
 
-    const { content } = await request.validateUsing(messageValidator)
+    if (request.file('file')) {
+      // Message avec un fichier joint : type et taille vérifiés, légende facultative
+      const { file, content } = await request.validateUsing(attachmentValidator)
 
-    // Creation du message
+      let stored: { storage: string; key: string }
+      try {
+        stored = await saveFile(file)
+      } catch (error) {
+        logger.error({ err: error }, "Échec de l'enregistrement d'un fichier joint")
+        const failure = "L'envoi du fichier a échoué, réessaie."
+        if (wantsJson) {
+          return response.status(502).json({ message: failure })
+        }
+        session.flash('error', failure)
+        return response.redirect().toRoute('conversations.show', { id: conversation.id })
+      }
 
-    const message = await Message.create({
-      conversationId: conversation.id,
-      senderId: auth.user!.id,
-      content,
-    })
+      message = await Message.create({
+        conversationId: conversation.id,
+        senderId: auth.user!.id,
+        content: content || null,
+        type: isImage(file.extname) ? 'image' : 'file',
+        fileName: file.clientName.slice(0, 255),
+        fileMime:
+          file.type && file.subtype ? `${file.type}/${file.subtype}` : 'application/octet-stream',
+        fileSize: file.size,
+        fileStorage: stored.storage,
+        fileKey: stored.key,
+      })
+    } else {
+      // Message texte
+      const { content } = await request.validateUsing(messageValidator)
+
+      message = await Message.create({
+        conversationId: conversation.id,
+        senderId: auth.user!.id,
+        content,
+      })
+    }
 
     conversation.lastMessageAt = DateTime.now()
     await conversation.save()
 
     // Envoi du message à tous les abonnés du canal de cette conversation
-    transmit.broadcast(`conversations/${conversation.id}/messages`, {
-      type: 'new',
-      id: message.id,
-      senderId: auth.user!.id,
-      content: message.content,
-      senderName: auth.user!.fullName || auth.user!.email,
-      time: message.createdAt.toFormat('HH:mm'),
-    })
+    const payload = messagePayload(message, auth.user!)
+    transmit.broadcast(`conversations/${conversation.id}/messages`, payload)
 
     await conversation.notifyMembers(auth.user!.id)
 
     // Envoi depuis la page (sans rechargement) : on répond en JSON
-    if (request.header('accept')?.includes('application/json')) {
-      return response.status(201).json({
-        id: message.id,
-        senderId: auth.user!.id,
-        content: message.content,
-        senderName: auth.user!.fullName || auth.user!.email,
-        time: message.createdAt.toFormat('HH:mm'),
-      })
+    if (wantsJson) {
+      return response.status(201).json(payload)
     }
 
     return response.redirect().toRoute('conversations.show', { id: conversation.id })
   }
-  async destroy({ response, params, auth }: HttpContext) {
+  async destroy({ response, params, auth, logger }: HttpContext) {
     const message = await Message.findOrFail(params.id)
     const conversation = await Conversation.findOrFail(message.conversationId)
 
@@ -100,6 +122,16 @@ export default class MessagesController {
 
     const deletedAt = DateTime.now()
     message.deletedAt = deletedAt
+
+    // Le fichier joint est effacé du stockage : il n'est plus accessible à personne
+    if (message.fileStorage && message.fileKey) {
+      try {
+        await deleteFile(message.fileStorage, message.fileKey)
+        message.fileKey = null
+      } catch (error) {
+        logger.error({ err: error }, "Échec de la suppression d'un fichier joint")
+      }
+    }
     await message.save()
 
     transmit.broadcast(`conversations/${message.conversationId}/messages`, {

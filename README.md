@@ -21,7 +21,7 @@ Projet réalisé pour Kadea Academy, dans le cadre du capstone de la formation d
 | Interactivité côté navigateur | Alpine.js                                                                            |
 | Validation                    | VineJS (messages en français)                                                        |
 | E-mails                       | AdonisJS Mail : SMTP en développement, API Brevo en production                       |
-| Images de profil              | Cloudinary                                                                           |
+| Photos et fichiers            | Cloudinary (fichiers privés, en mode « authenticated »)                              |
 | Style                         | CSS maison basé sur des variables (thèmes clair et sombre), police Plus Jakarta Sans |
 | Hébergement                   | Render (service web et base PostgreSQL)                                              |
 
@@ -66,6 +66,15 @@ Projet réalisé pour Kadea Academy, dans le cadre du capstone de la formation d
 - Un membre peut quitter le groupe (l'administrateur ne peut pas le quitter)
 - Les changements de membres sont répercutés en temps réel
 
+### Partage de fichiers
+
+- Envoi d'une image (JPG, PNG, GIF, WebP) ou d'un document (PDF, Word, Excel, PowerPoint, OpenDocument, TXT, CSV, ZIP), avec une légende facultative, sans rechargement de la page
+- Taille limitée à 10 Mo ; le type est vérifié d'après le contenu réel du fichier (un programme renommé en `.png` est refusé), dans le navigateur puis sur le serveur
+- Les images s'affichent dans la conversation ; les documents apparaissent sous forme de carte avec leur nom, leur format et leur taille
+- Consultation dans le navigateur (images et PDF) ou téléchargement, avec le nom d'origine du fichier
+- Réception en temps réel ; un fichier supprimé disparaît chez tous les membres et est effacé du stockage
+- Recherche d'un fichier par son nom
+
 ### Fonctionnalités avancées
 
 - **Statut des messages** : ✓ envoyé, ✓✓ gris reçu (le message est arrivé sur l'appareil du destinataire), ✓✓ bleu lu. Dans un groupe, un message est reçu ou lu quand tous les autres membres l'ont reçu ou lu. Le statut s'affiche dans la conversation et devant l'aperçu de la liste
@@ -88,13 +97,14 @@ Projet réalisé pour Kadea Academy, dans le cadre du capstone de la formation d
 - Liens de confirmation et de réinitialisation : seul le hachage du jeton est stocké, avec une date d'expiration et un usage unique
 - Droits vérifiés à chaque accès à une conversation, à chaque envoi, modification et suppression de message, à chaque recherche et à chaque abonnement temps réel
 - Les messages sont affichés comme du texte (protection contre l'injection de code)
+- Fichiers joints : formats et taille contrôlés, rangés sous un nom aléatoire et sans adresse publique ; on les ouvre seulement via l'application, qui vérifie que l'on est membre de la conversation. Seuls les images et les PDF s'affichent dans le navigateur, tout le reste est téléchargé
 - Cookies de session sécurisés en production
 
 ---
 
 ## Ce qui n'est pas réalisé
 
-- Partage de fichiers et d'images dans les messages
+Toutes les fonctionnalités prévues dans le cahier des charges sont réalisées.
 
 ---
 
@@ -135,7 +145,7 @@ node ace migration:run
 node ace serve --hmr
 ```
 
-L'application est disponible sur http://localhost:3333. Les variables Cloudinary sont facultatives en local : sans elles, seul l'envoi de la photo de profil échoue.
+L'application est disponible sur http://localhost:3333. Les variables Cloudinary sont facultatives en local : sans elles, l'envoi de la photo de profil échoue, et les fichiers partagés sont rangés dans le dossier `storage/uploads` du projet (ignoré par Git).
 
 ---
 
@@ -163,7 +173,7 @@ Le fichier `.env.example` liste toutes les variables, sans valeurs secrètes, av
 | `MAIL_FROM_ADDRESS`                                                    | Adresse de l'expéditeur (vérifiée chez Brevo en production)            |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`             | Identifiants du serveur SMTP                                           |
 | `BREVO_API_KEY`                                                        | Clé d'API Brevo (production uniquement)                                |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Identifiants Cloudinary pour les photos de profil                      |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Identifiants Cloudinary pour les photos de profil et les fichiers      |
 
 ---
 
@@ -246,6 +256,11 @@ erDiagram
     timestamp updated_at
     timestamp deleted_at
     timestamp edited_at
+    string file_name
+    string file_mime
+    int file_size
+    string file_storage
+    string file_key
   }
 ```
 
@@ -254,6 +269,7 @@ Points de conception :
 - **Un seul type de conversation** pour le privé et le groupe : un message appartient à une conversation, quelle que soit sa nature.
 - **`private_key`** (par exemple `3:7`, les deux identifiants triés) est unique : il empêche deux conversations privées entre les mêmes personnes.
 - **`conversation_members`** décide de l'accès : elle contient le rôle (`admin` ou `member`), `left_at` (rempli quand quelqu'un quitte un groupe ou en est retiré, ce qui conserve l'historique), `last_read_message_id`, qui sert aux messages non lus et aux coches de lecture, et `last_delivered_message_id` pour le statut « reçu ».
+- **Fichiers joints** : un message peut porter un fichier (`type` vaut alors `image` ou `file`). On garde le nom d'origine pour l'affichage, le type détecté, la taille, et l'emplacement dans le stockage (`file_storage` : `cloudinary` ou `local`, `file_key` : nom aléatoire). Quand le message est supprimé, le fichier est effacé et `file_key` est vidé.
 - **`user_blocks`** : une ligne par blocage (qui bloque, qui est bloqué), unique pour chaque paire. Le blocage ne s'applique qu'aux conversations privées.
 - **`deleted_at`** : un message supprimé n'est pas effacé, il est marqué, pour afficher l'indication à sa place. **`edited_at`** distingue une modification d'une simple mise à jour technique.
 
@@ -290,7 +306,7 @@ L'application est déployée sur Render, depuis la branche `main`.
 - **Démarrage :** `cd build && node ace migration:run --force && node bin/server.js`
 - Les variables d'environnement sont renseignées dans les réglages de l'hébergeur, pas dans le dépôt.
 - En production, les e-mails passent par l'API de Brevo, parce que les services web gratuits de Render ne peuvent pas utiliser les ports SMTP.
-- Les photos de profil sont stockées chez Cloudinary, parce que le disque d'un service Render est effacé à chaque déploiement.
+- Les photos de profil et les fichiers partagés sont stockés chez Cloudinary, parce que le disque d'un service Render est effacé à chaque déploiement. Les fichiers partagés y sont en mode « authenticated » : le serveur les lit avec un lien signé valable 5 minutes et les transmet au navigateur après avoir vérifié les droits.
 
 ---
 

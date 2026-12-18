@@ -104,7 +104,13 @@ export async function buildConversationItems(user: User) {
       if (lastMessage.deletedAt) {
         preview = 'Message supprimé'
       } else {
-        const text = (lastMessage.content || '').replace(/\s+/g, ' ').trim()
+        let text = (lastMessage.content || '').replace(/\s+/g, ' ').trim()
+        // Fichier joint : « 📷 Photo » ou « 📎 rapport.pdf », suivi de la légende éventuelle
+        if (lastMessage.type === 'image') {
+          text = '📷 ' + (text || 'Photo')
+        } else if (lastMessage.type === 'file') {
+          text = '📎 ' + (text || lastMessage.fileName || 'Fichier')
+        }
         preview = text.length > 60 ? text.slice(0, 60) + '…' : text
       }
 

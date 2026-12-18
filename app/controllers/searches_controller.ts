@@ -45,7 +45,10 @@ export default class SearchController {
       const messages = await Message.query()
         .whereIn('conversationId', ids)
         .whereNull('deletedAt')
-        .whereILike('content', `%${escaped}%`)
+        .where((query) => {
+          // Le texte du message, ou le nom d'un fichier joint
+          query.whereILike('content', `%${escaped}%`).orWhereILike('fileName', `%${escaped}%`)
+        })
         .preload('sender')
         .orderBy('createdAt', 'desc')
         .limit(30)
@@ -63,7 +66,12 @@ export default class SearchController {
               ? 'Toi'
               : message.sender.fullName || message.sender.email,
           date: message.createdAt.toFormat('dd/MM HH:mm'),
-          snippet: this.makeSnippet(message.content || '', q),
+          snippet: this.makeSnippet(
+            message.content && message.content.toLowerCase().includes(q.toLowerCase())
+              ? message.content
+              : `📎 ${message.fileName || message.content || ''}`,
+            q
+          ),
         })
       }
     }

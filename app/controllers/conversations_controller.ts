@@ -8,6 +8,8 @@ import { buildConversationItems } from '#services/conversation_list'
 import transmit from '@adonisjs/transmit/services/main'
 import UserBlock from '#models/user_block'
 import { deliveredAtLeast } from '#services/delivery'
+import { attachmentOf } from '#services/message_payload'
+import { FILE_EXTNAMES } from '#services/file_storage'
 
 export default class ConversationsController {
   async index({ auth, view, request }: HttpContext) {
@@ -179,6 +181,8 @@ export default class ConversationsController {
       block,
       readJson: JSON.stringify(readMap),
       deliveredJson: JSON.stringify(deliveredMap),
+      attachmentOf,
+      acceptedFiles: FILE_EXTNAMES.map((ext) => '.' + ext).join(','),
     })
   }
 

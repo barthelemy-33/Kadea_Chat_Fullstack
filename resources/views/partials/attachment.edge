@@ -1,0 +1,24 @@
+{{-- Fichier joint d'un message : image (aperçu cliquable) ou document (carte avec téléchargement) --}}
+@if(attachment.isImage)
+  <a class="kc-attach-img" data-attachment href="{{ attachment.url }}" target="_blank" rel="noopener">
+    <img src="{{ attachment.url }}" alt="{{ attachment.name }}" loading="lazy" />
+  </a>
+@else
+  <div class="kc-file" data-attachment>
+    <span class="kc-file__icon">
+      @svg('lucide:file-text', { width: 22, height: 22 })
+    </span>
+    <a class="kc-file__info" href="{{ attachment.url }}" target="_blank" rel="noopener">
+      <span class="kc-file__name">{{ attachment.name }}</span>
+      <span class="kc-file__meta">{{ attachment.extname }} · {{ attachment.size }}</span>
+    </a>
+    <a
+      class="kc-file__dl"
+      href="{{ attachment.downloadUrl }}"
+      download
+      aria-label="Télécharger {{ attachment.name }}"
+    >
+      @svg('lucide:download', { width: 20, height: 20 })
+    </a>
+  </div>
+@end

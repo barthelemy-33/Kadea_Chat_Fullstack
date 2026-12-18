@@ -14,6 +14,12 @@ vine.messagesProvider = new SimpleMessagesProvider(
     'database.unique': 'Cette adresse e-mail est déjà utilisée.',
     'file.size': 'Le fichier est trop lourd (maximum {{ size }}).',
     'file.extname': 'Format non accepté. Formats autorisés : {{ extnames }}.',
+    // Fichier joint à un message
+    'file.file.size': 'Le fichier est trop lourd (maximum 10 Mo).',
+    'file.file.extname':
+      'Format non accepté. Envoie une image (JPG, PNG, GIF, WebP) ou un document (PDF, Word, Excel, PowerPoint, OpenDocument, TXT, CSV, ZIP).',
+    // Photo de profil
+    'avatar.file.size': 'La photo est trop lourde (maximum 2 Mo).',
   },
   {
     // Noms lisibles des champs
@@ -26,5 +32,6 @@ vine.messagesProvider = new SimpleMessagesProvider(
     memberIds: 'membres',
     content: 'message',
     avatar: 'photo',
+    file: 'fichier',
   }
 )
