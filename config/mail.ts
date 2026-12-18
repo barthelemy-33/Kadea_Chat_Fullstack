@@ -23,6 +23,7 @@ const mailConfig = defineConfig({
    */
   globals: {
     brandName: 'Kadea Chat',
+    appUrl: env.get('APP_URL'),
   },
 
   /**

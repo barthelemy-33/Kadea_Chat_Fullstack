@@ -1,0 +1,112 @@
+{{--
+  Gabarit commun des e-mails de Kadea Chat.
+  Tableaux et styles en ligne : c'est ce que les messageries (Gmail, Outlook,
+  Apple Mail) affichent de façon fiable. Pas de SVG ni de CSS externe.
+
+  Props : title (titre de l'onglet), preheader (aperçu affiché dans la boîte de réception),
+  appUrl (adresse du site, affichée en pied de page)
+--}}
+@let(font = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif")
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
+    <title>{{ $props.get('title', 'Kadea Chat') }}</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      @media (max-width: 520px) {
+        .kc-mail-pad { padding: 28px 22px !important; }
+        .kc-mail-head { padding: 22px !important; }
+        .kc-mail-title { font-size: 22px !important; }
+        .kc-mail-btn a { display: block !important; text-align: center !important; }
+      }
+    </style>
+  </head>
+  <body style="margin: 0; padding: 0; background: #f2f4f9; -webkit-text-size-adjust: 100%;">
+    {{-- Texte d'aperçu, invisible dans l'e-mail --}}
+    <div style="display: none; max-height: 0; overflow: hidden; opacity: 0; color: transparent;">
+      {{ $props.get('preheader', '') }}
+    </div>
+
+    <table
+      role="presentation"
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      style="background: #f2f4f9; font-family: {{ font }};"
+    >
+      <tr>
+        <td align="center" style="padding: 36px 12px;">
+          <table
+            role="presentation"
+            width="520"
+            cellpadding="0"
+            cellspacing="0"
+            style="width: 100%; max-width: 520px;"
+          >
+            {{-- En-tête : logo et nom --}}
+            <tr>
+              <td
+                class="kc-mail-head"
+                style="background: #1e3a8a; border-radius: 16px 16px 0 0; padding: 24px 36px;"
+              >
+                <table role="presentation" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td
+                      width="38"
+                      height="38"
+                      align="center"
+                      valign="middle"
+                      style="width: 38px; height: 38px; background: #ffffff; border-radius: 11px; color: #1e3a8a; font-size: 19px; font-weight: 800; font-family: {{ font }};"
+                    >
+                      K
+                    </td>
+                    <td
+                      style="padding-left: 12px; color: #ffffff; font-size: 19px; font-weight: 700; letter-spacing: -0.2px; font-family: {{ font }};"
+                    >
+                      Kadea Chat
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            {{-- Contenu --}}
+            <tr>
+              <td
+                class="kc-mail-pad"
+                style="background: #ffffff; border: 1px solid #e2e7f0; border-top: 0; border-radius: 0 0 16px 16px; padding: 36px;"
+              >
+                {{{ await $slots.main() }}}
+              </td>
+            </tr>
+
+            {{-- Pied de page --}}
+            <tr>
+              <td align="center" style="padding: 22px 12px 0;">
+                <p style="margin: 0 0 6px; font-size: 12px; line-height: 1.6; color: #55627a; font-family: {{ font }};">
+                  Kadea Chat · Messagerie privée et de groupe
+                </p>
+                <p style="margin: 0; font-size: 12px; line-height: 1.6; color: #93a0b8; font-family: {{ font }};">
+                  Cet e-mail t'a été envoyé automatiquement, merci de ne pas y répondre.
+                  @if($props.get('appUrl'))
+                    <br />
+                    <a href="{{ $props.get('appUrl') }}" style="color: #1e3a8a; text-decoration: none; font-weight: 600;">
+                      {{ $props.get('appUrl').replace(/^https?:\/\//, '') }}
+                    </a>
+                  @end
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
