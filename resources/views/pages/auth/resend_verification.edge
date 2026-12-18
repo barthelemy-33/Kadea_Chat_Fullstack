@@ -1,0 +1,38 @@
+@layouts.auth()
+  <h1 class="auth__title">Tu n'as pas reçu le lien ?</h1>
+  <p class="auth__sub">
+    Entre l'adresse utilisée à l'inscription, on t'envoie un nouveau lien de confirmation. Pense aussi à regarder dans tes spams.
+  </p>
+  @form({
+    route: 'verify_email.resend.store',
+    method: 'POST',
+    class: 'auth__form',
+    'x-data': '{ submitting: false }',
+    'x-on:submit': 'submitting = true',
+  })
+    @field.root({ name: 'email' })
+      @!field.label({ text: 'Adresse e-mail' })
+      @!input.control({
+        type: 'email',
+        autocomplete: 'email',
+        placeholder: 'toi@exemple.com',
+        value: email,
+      })
+      @!field.error()
+    @end
+    @!button({
+      text: 'Renvoyer le lien',
+      type: 'submit',
+      block: true,
+      style: 'margin-top: 4px;',
+      'x-bind:disabled': 'submitting',
+      'x-text': "submitting ? 'Envoi en cours…' : 'Renvoyer le lien'",
+    })
+  @end
+
+  <p class="auth__foot">
+    @link({ route: 'session.create', class: 'il' })
+      Retour à la connexion
+    @end
+  </p>
+@end

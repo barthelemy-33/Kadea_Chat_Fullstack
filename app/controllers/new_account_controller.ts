@@ -1,10 +1,7 @@
 import User from '#models/user'
 import { signupValidator } from '#validators/user'
 import type { HttpContext } from '@adonisjs/core/http'
-import UserToken from '#models/user_token'
-import VerifyEmailNotification from '#mails/verify_email_notification'
-import mail from '@adonisjs/mail/services/main'
-import env from '#start/env'
+import { sendVerificationEmail } from '#services/email_verification'
 
 export default class NewAccountController {
   /**
@@ -17,15 +14,26 @@ export default class NewAccountController {
   /**
    * Create a new user account and send a confirmation email
    */
-  async store({ request, response, session }: HttpContext) {
+  async store({ request, response, session, logger }: HttpContext) {
     const { fullName, email, password } = await request.validateUsing(signupValidator)
     const user = await User.create({ fullName, email, password })
 
-    const token = await UserToken.generate(user, 'verify_email')
+    // Le compte est créé même si l'e-mail ne part pas : l'utilisateur pourra redemander le lien
+    try {
+      await sendVerificationEmail(user)
+    } catch (error) {
+      logger.error({ err: error }, "Échec de l'envoi du lien de confirmation à l'inscription")
+      session.flash(
+        'error',
+        "Ton compte est créé, mais l'e-mail de confirmation n'a pas pu partir. Demande un nouveau lien."
+      )
+      return response.redirect().toRoute('verify_email.resend', {}, { qs: { email: user.email } })
+    }
 
-    const verifyUrl = `${env.get('APP_URL')}/verify-email/${token}`
-    await mail.send(new VerifyEmailNotification(user, verifyUrl))
-    session.flash('success', 'Compte créé ! Vérifie ta boîte mail pour confirmer ton adresse.')
+    session.flash(
+      'success',
+      'Compte créé ! Vérifie ta boîte mail pour confirmer ton adresse (pense aux spams).'
+    )
     return response.redirect().toRoute('session.create')
   }
 }

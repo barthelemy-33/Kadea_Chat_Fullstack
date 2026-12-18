@@ -27,6 +27,13 @@ router
     router
       .get('forgot-password', [controllers.ForgotPasswords, 'create'])
       .as('forgot_password.create')
+
+    router
+      .get('resend-verification', [controllers.VerifyEmails, 'create'])
+      .as('verify_email.resend')
+    router
+      .post('resend-verification', [controllers.VerifyEmails, 'store'])
+      .as('verify_email.resend.store')
   })
   .use(middleware.guest())
 

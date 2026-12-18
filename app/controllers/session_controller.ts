@@ -25,8 +25,11 @@ export default class SessionController {
     // Verification du email
 
     if (!user.emailVerifiedAt) {
-      session.flash('error', `confirme d'abord l'email`)
-      return response.redirect().back()
+      session.flash(
+        'error',
+        "Confirme d'abord ton adresse e-mail. Tu peux demander un nouveau lien ci-dessous."
+      )
+      return response.redirect().toRoute('verify_email.resend', {}, { qs: { email: user.email } })
     }
     await auth.use('web').login(user)
     response.redirect().toRoute('dashboard')
