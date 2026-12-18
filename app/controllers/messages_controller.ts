@@ -5,9 +5,30 @@ import { messageValidator } from '#validators/message'
 import Message from '#models/message'
 import { DateTime } from 'luxon'
 import transmit from '@adonisjs/transmit/services/main'
+import UserBlock from '#models/user_block'
+import type User from '#models/user'
+
+/**
+ * Message d'erreur si l'envoi est impossible à cause d'un blocage, sinon null
+ */
+async function blockedReason(conversation: Conversation, me: User) {
+  const partnerId = conversation.partnerId(me.id)
+  if (!partnerId) {
+    return null
+  }
+
+  const block = await UserBlock.between(me.id, partnerId)
+  if (block.iBlocked) {
+    return 'Tu as bloqué cette personne. Débloque-la pour lui écrire.'
+  }
+  if (block.blockedMe) {
+    return 'Tu ne peux plus envoyer de messages à cette personne.'
+  }
+  return null
+}
 
 export default class MessagesController {
-  async store({ request, response, params, auth }: HttpContext) {
+  async store({ request, response, params, auth, session }: HttpContext) {
     // Recherche de la conversation
 
     const conversation = await Conversation.findOrFail(params.id)
@@ -16,6 +37,17 @@ export default class MessagesController {
 
     if (!(await conversation.isMember(auth.user!))) {
       throw new ForbiddenException()
+    }
+
+    // Pas d'envoi entre deux personnes dont l'une a bloqué l'autre
+
+    const blocked = await blockedReason(conversation, auth.user!)
+    if (blocked) {
+      if (request.header('accept')?.includes('application/json')) {
+        return response.forbidden({ message: blocked })
+      }
+      session.flash('error', blocked)
+      return response.redirect().toRoute('conversations.show', { id: conversation.id })
     }
 
     // Verification du message
@@ -80,7 +112,7 @@ export default class MessagesController {
     return response.redirect().toRoute('conversations.show', { id: message.conversationId })
   }
 
-  async update({ params, request, response, auth }: HttpContext) {
+  async update({ params, request, response, auth, session }: HttpContext) {
     const message = await Message.findOrFail(params.id)
     const conversation = await Conversation.findOrFail(message.conversationId)
 
@@ -91,6 +123,13 @@ export default class MessagesController {
       !(await conversation.isMember(auth.user!))
     ) {
       throw new ForbiddenException()
+    }
+
+    // Modifier un message revient à envoyer un nouveau texte : interdit en cas de blocage
+    const blocked = await blockedReason(conversation, auth.user!)
+    if (blocked) {
+      session.flash('error', blocked)
+      return response.redirect().toRoute('conversations.show', { id: conversation.id })
     }
 
     const { content } = await request.validateUsing(messageValidator)

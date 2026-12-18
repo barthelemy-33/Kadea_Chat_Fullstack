@@ -212,7 +212,7 @@
                   >
                     @if(item.status)
                       <span class="kc-ticks {{ item.status === 'read' ? 'kc-ticks--read' : '' }}">
-                        {{ item.status === 'read' ? '✓✓' : '✓' }}
+                        {{ item.status === 'sent' ? '✓' : '✓✓' }}
                       </span>
                     @end
                     {{ item.preview }}

@@ -4,11 +4,19 @@ import hash from '@adonisjs/core/services/hash'
 import { avatarValidator } from '#validators/user'
 import cloudinary from '#services/cloudinary'
 import { buildConversationItems } from '#services/conversation_list'
+import UserBlock from '#models/user_block'
 
 export default class ProfileController {
   async show({ auth, view }: HttpContext) {
     const conversationItems = await buildConversationItems(auth.user!)
-    return view.render('pages/profil/profil', { user: auth.user!, conversationItems })
+
+    // Les personnes que j'ai bloquées, pour pouvoir les débloquer
+    const blocks = await UserBlock.query()
+      .where('blockerId', auth.user!.id)
+      .preload('blocked')
+      .orderBy('createdAt', 'desc')
+
+    return view.render('pages/profil/profil', { user: auth.user!, conversationItems, blocks })
   }
 
   async updateName({ auth, request, response, session }: HttpContext) {

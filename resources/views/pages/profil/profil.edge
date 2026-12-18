@@ -80,5 +80,34 @@
         @!button({ text: 'Changer le mot de passe', type: 'submit' })
       @end
     </section>
+
+    <section class="kc-card">
+      <h2>Utilisateurs bloqués</h2>
+      @if(blocks.length === 0)
+        <p class="kc-note">Tu n'as bloqué personne.</p>
+      @else
+        <p class="kc-note">Ces personnes ne peuvent plus t'envoyer de nouveaux messages.</p>
+        <ul class="kc-blocklist">
+          @each(item in blocks)
+            <li class="kc-member">
+              @if(item.blocked.avatarUrl)
+                <img class="kc-avatar kc-avatar--sm" src="{{ item.blocked.avatarUrl }}" alt="" />
+              @else
+                <span class="kc-avatar kc-avatar--sm">{{ item.blocked.initials }}</span>
+              @end
+              <span class="kc-member__name">
+                {{ item.blocked.fullName || item.blocked.email }}
+                <small class="kc-blocklist__since">
+                  bloqué le {{ item.createdAt.toFormat('dd/MM/yyyy') }}
+                </small>
+              </span>
+              @form({ route: 'blocks.destroy', routeParams: { id: item.blockedId }, method: 'POST' })
+                <button type="submit" class="kc-btn kc-btn--small">Débloquer</button>
+              @end
+            </li>
+          @end
+        </ul>
+      @end
+    </section>
   </div>
 @end

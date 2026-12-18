@@ -47,11 +47,12 @@ export async function buildConversationItems(user: User) {
     const unreadRow = await unreadQuery.count('* as total').first()
     const unread = Number(unreadRow?.$extras.total || 0)
 
-    // État de mon dernier message : envoyé (✓) ou lu (✓✓)
-    let status: 'sent' | 'read' | null = null
+    // État de mon dernier message : envoyé (✓), reçu (✓✓ gris) ou lu (✓✓ bleu)
+    let status: 'sent' | 'delivered' | 'read' | null = null
 
     if (lastMessage && lastMessage.senderId === user.id && !lastMessage.deletedAt) {
       let minRead = 0
+      let minDelivered = 0
       let others = 0
 
       for (const member of conversation.members) {
@@ -60,13 +61,27 @@ export async function buildConversationItems(user: User) {
         }
 
         const lastReadId = member.$extras.pivot_last_read_message_id || 0
+        // Un message lu est forcément reçu
+        const lastDeliveredId = Math.max(
+          lastReadId,
+          member.$extras.pivot_last_delivered_message_id || 0
+        )
         if (others === 0 || lastReadId < minRead) {
           minRead = lastReadId
+        }
+        if (others === 0 || lastDeliveredId < minDelivered) {
+          minDelivered = lastDeliveredId
         }
         others++
       }
 
-      status = others > 0 && lastMessage.id <= minRead ? 'read' : 'sent'
+      if (others > 0 && lastMessage.id <= minRead) {
+        status = 'read'
+      } else if (others > 0 && lastMessage.id <= minDelivered) {
+        status = 'delivered'
+      } else {
+        status = 'sent'
+      }
     }
 
     let title = 'Conversation'

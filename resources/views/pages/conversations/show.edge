@@ -28,22 +28,20 @@
           }}
         </div>
       </div>
-      @if(conversation.type === 'group')
-        <button
-          type="button"
-          class="kc-icon-btn"
-          x-on:click="info = !info"
-          aria-label="Infos du groupe"
-        >
-          @svg('lucide:info', { width: 22, height: 22 })
-        </button>
-      @end
+      <button
+        type="button"
+        class="kc-icon-btn"
+        x-on:click="info = !info"
+        aria-label="{{ conversation.type === 'group' ? 'Infos du groupe' : 'Infos du contact' }}"
+      >
+        @svg('lucide:info', { width: 22, height: 22 })
+      </button>
     </header>
 
     <div class="kc-conv__body">
       <div
         class="kc-chat"
-        x-data="chatRoom('conversations/{{ conversation.id }}/messages', '{{ csrfToken }}', {{ me }}, {{ conversation.type === 'group' }}, {{ readJson }})"
+        x-data="chatRoom('conversations/{{ conversation.id }}/messages', '{{ csrfToken }}', {{ me }}, {{ conversation.type === 'group' }}, {{ readJson }}, {{ deliveredJson }})"
       >
         <div class="kc-messages" x-ref="scroller">
           @if(messages.length === 0)
@@ -134,8 +132,9 @@
                         data-ticks
                         data-id="{{ message.id }}"
                         class="kc-ticks {{ message.id <= minRead ? 'kc-ticks--read' : '' }}"
+                        title="{{ message.id <= minRead ? 'Lu' : (message.id <= minDelivered ? 'Reçu' : 'Envoyé') }}"
                       >
-                        {{ message.id <= minRead ? '✓✓' : '✓' }}
+                        {{ message.id <= minDelivered ? '✓✓' : '✓' }}
                       </span>
                     @end
                   </div>
@@ -211,8 +210,55 @@
             @end
           @end
         </aside>
+      @elseif(partnerId)
+        <aside class="kc-info" x-show="info" x-cloak>
+          <div class="kc-info__head">
+            <strong>Contact</strong>
+            <button type="button" class="kc-icon-btn" x-on:click="info = false" aria-label="Fermer">
+              @svg('lucide:x', { width: 20, height: 20 })
+            </button>
+          </div>
+
+          <div class="kc-contact">
+            @if(current && current.avatarUrl)
+              <img class="kc-avatar kc-avatar--xl" src="{{ current.avatarUrl }}" alt="" />
+            @else
+              <span class="kc-avatar kc-avatar--xl">{{ current ? current.initials : '?' }}</span>
+            @end
+            <strong class="kc-contact__name">{{ title }}</strong>
+          </div>
+
+          @if(block.iBlocked)
+            <p class="kc-note">Tu as bloqué cette personne : elle ne peut plus t'envoyer de messages.</p>
+            @form({ route: 'blocks.destroy', routeParams: { id: partnerId }, method: 'POST' })
+              <button type="submit" class="kc-btn kc-btn--block">Débloquer {{ title }}</button>
+            @end
+          @else
+            <p class="kc-note">Une personne bloquée ne peut plus t'envoyer de nouveaux messages. Tu pourras la débloquer depuis ton profil.</p>
+            @form({
+              route: 'blocks.store',
+              routeParams: { id: partnerId },
+              method: 'POST',
+              'x-on:submit': "if (!confirm('Bloquer cette personne ? Elle ne pourra plus t\\'envoyer de messages.')) $event.preventDefault()",
+            })
+              <button type="submit" class="kc-leave">Bloquer {{ title }}</button>
+            @end
+          @end
+        </aside>
       @end
     </div>
+    @if(block.iBlocked)
+      <div class="kc-blocked">
+        <span>Tu as bloqué cette personne.</span>
+        @form({ route: 'blocks.destroy', routeParams: { id: partnerId }, method: 'POST' })
+          <button type="submit" class="kc-btn kc-btn--small">Débloquer</button>
+        @end
+      </div>
+    @elseif(block.blockedMe)
+      <div class="kc-blocked">
+        <span>Tu ne peux plus envoyer de messages à cette personne.</span>
+      </div>
+    @else
     @form({
       route: 'messages.store',
       routeParams: { id: conversation.id },
@@ -230,6 +276,7 @@
       <button type="submit" class="kc-send" aria-label="Envoyer">
         @svg('lucide:send', { width: 20, height: 20 })
       </button>
+    @end
     @end
   </section>
 @end

@@ -53,9 +53,10 @@ Alpine.data('themeToggle', function () {
   }
 })
 
-Alpine.data('chatRoom', function (channel, csrfToken, me, isGroup, initialReads) {
+Alpine.data('chatRoom', function (channel, csrfToken, me, isGroup, initialReads, initialDelivered) {
   return {
     reads: initialReads || {},
+    delivered: initialDelivered || {},
     sending: false,
     async init() {
       // 1. Se placer sur le bon message (protégé : une erreur ici ne bloque rien)
@@ -113,6 +114,13 @@ Alpine.data('chatRoom', function (channel, csrfToken, me, isGroup, initialReads)
             this.markEdited(data)
           } else if (data.type === 'read') {
             this.onRead(data)
+          } else if (data.type === 'delivered') {
+            this.onDelivered(data)
+          } else if (data.type === 'block_changed') {
+            // Blocage ou déblocage par l'autre personne : la zone de saisie change
+            if (data.by !== me) {
+              window.location.reload()
+            }
           } else if (data.type === 'typing') {
             this.onTyping(data)
           } else if (data.type === 'member_added' || data.type === 'member_removed') {
@@ -154,9 +162,11 @@ Alpine.data('chatRoom', function (channel, csrfToken, me, isGroup, initialReads)
         }
 
         const fresh = await response.json()
-        for (const userId of Object.keys(fresh)) {
-          const previous = this.reads[userId] || 0
-          this.reads[userId] = Math.max(previous, fresh[userId])
+        for (const userId of Object.keys(fresh.reads || {})) {
+          this.reads[userId] = Math.max(this.reads[userId] || 0, fresh.reads[userId])
+        }
+        for (const userId of Object.keys(fresh.delivered || {})) {
+          this.delivered[userId] = Math.max(this.delivered[userId] || 0, fresh.delivered[userId])
         }
         this.updateTicks()
       } catch (error) {
@@ -171,20 +181,37 @@ Alpine.data('chatRoom', function (channel, csrfToken, me, isGroup, initialReads)
       }
       const previous = this.reads[data.userId] || 0
       this.reads[data.userId] = Math.max(previous, data.upTo)
+      // Un message lu est forcément reçu
+      this.delivered[data.userId] = Math.max(this.delivered[data.userId] || 0, data.upTo)
+      this.updateTicks()
+    },
+
+    onDelivered(data) {
+      if (data.userId === me) {
+        return
+      }
+      this.delivered[data.userId] = Math.max(this.delivered[data.userId] || 0, data.upTo)
       this.updateTicks()
     },
 
     updateTicks() {
-      const values = Object.values(this.reads)
-      let minRead = 0
-      if (values.length > 0) {
-        minRead = Math.min(...values)
+      // Un message est reçu (ou lu) quand TOUS les autres membres l'ont reçu (ou lu)
+      const minOf = (map) => {
+        const values = Object.values(map)
+        return values.length > 0 ? Math.min(...values) : 0
       }
+      const minRead = minOf(this.reads)
+      const minDelivered = Math.max(minRead, minOf(this.delivered))
 
       const ticks = this.$refs.list.querySelectorAll('[data-ticks]')
       for (const el of ticks) {
-        const read = Number(el.getAttribute('data-id')) <= minRead
-        el.textContent = read ? '✓✓' : '✓'
+        const id = Number(el.getAttribute('data-id'))
+        const read = id <= minRead
+        const delivered = id <= minDelivered
+
+        // ✓ envoyé, ✓✓ gris reçu, ✓✓ bleu lu
+        el.textContent = delivered ? '✓✓' : '✓'
+        el.title = read ? 'Lu' : delivered ? 'Reçu' : 'Envoyé'
         el.classList.toggle('kc-ticks--read', read)
       }
     },
@@ -507,8 +534,18 @@ Alpine.data('sidebarLive', function (userId, csrfToken) {
       await subscription.create()
 
       subscription.onMessage(() => {
+        // Un événement arrive : les nouveaux messages sont reçus sur cet appareil
+        this.acknowledge()
         this.refreshList()
       })
+    },
+
+    acknowledge() {
+      fetch('/deliveries', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'X-CSRF-TOKEN': csrfToken },
+      }).catch(() => {})
     },
 
     setFilter(value) {

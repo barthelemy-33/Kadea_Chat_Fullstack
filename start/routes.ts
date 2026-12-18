@@ -78,6 +78,9 @@ router
       .post('conversations/:id/typing', [controllers.Conversations, 'typing'])
       .as('conversations.typing')
     router.post('presence', [controllers.Presences, 'beat']).as('presence.beat')
+    router.post('deliveries', [controllers.Presences, 'deliver']).as('deliveries.store')
+    router.post('users/:id/block', [controllers.Blocks, 'store']).as('blocks.store')
+    router.post('users/:id/unblock', [controllers.Blocks, 'destroy']).as('blocks.destroy')
   })
   .use(middleware.auth())
 

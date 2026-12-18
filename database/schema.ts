@@ -8,12 +8,14 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
 export class ConversationMemberSchema extends BaseModel {
-  static $columns = ['conversationId', 'joinedAt', 'lastReadMessageId', 'leftAt', 'role', 'userId'] as const
+  static $columns = ['conversationId', 'joinedAt', 'lastDeliveredMessageId', 'lastReadMessageId', 'leftAt', 'role', 'userId'] as const
   $columns = ConversationMemberSchema.$columns
   @column({ isPrimary: true })
   declare conversationId: number
   @column.dateTime()
   declare joinedAt: DateTime
+  @column()
+  declare lastDeliveredMessageId: number | null
   @column()
   declare lastReadMessageId: number | null
   @column.dateTime()
@@ -68,6 +70,19 @@ export class MessageSchema extends BaseModel {
   declare type: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class UserBlockSchema extends BaseModel {
+  static $columns = ['blockedId', 'blockerId', 'createdAt', 'id'] as const
+  $columns = UserBlockSchema.$columns
+  @column()
+  declare blockedId: number
+  @column()
+  declare blockerId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
 }
 
 export class UserTokenSchema extends BaseModel {

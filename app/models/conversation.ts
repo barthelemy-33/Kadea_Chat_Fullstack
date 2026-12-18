@@ -14,7 +14,13 @@ export default class Conversation extends ConversationSchema {
     pivotTable: 'conversation_members',
     pivotForeignKey: 'conversation_id',
     pivotRelatedForeignKey: 'user_id',
-    pivotColumns: ['role', 'joined_at', 'left_at', 'last_read_message_id'],
+    pivotColumns: [
+      'role',
+      'joined_at',
+      'left_at',
+      'last_read_message_id',
+      'last_delivered_message_id',
+    ],
   })
   declare members: ManyToMany<typeof User>
 
@@ -34,6 +40,18 @@ export default class Conversation extends ConversationSchema {
     })
     return conversation
   }
+  /**
+   * Dans une conversation privée, l'identifiant de l'autre personne (sans requête :
+   * il est lu dans private_key, par exemple « 3:7 »)
+   */
+  partnerId(meId: number): number | null {
+    if (this.type !== 'private' || !this.privateKey) {
+      return null
+    }
+    const [a, b] = this.privateKey.split(':').map(Number)
+    return a === meId ? b : a
+  }
+
   async isMember(user: User) {
     const membership = await (this as Conversation)
       .related('members')

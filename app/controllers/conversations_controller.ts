@@ -6,6 +6,8 @@ import Message from '#models/message'
 import { groupValidator } from '#validators/conversation'
 import { buildConversationItems } from '#services/conversation_list'
 import transmit from '@adonisjs/transmit/services/main'
+import UserBlock from '#models/user_block'
+import { deliveredAtLeast } from '#services/delivery'
 
 export default class ConversationsController {
   async index({ auth, view, request }: HttpContext) {
@@ -94,7 +96,10 @@ export default class ConversationsController {
         .related('members')
         .pivotQuery()
         .where('user_id', auth.user!.id)
-        .update({ last_read_message_id: lastId })
+        .update({
+          last_read_message_id: lastId,
+          last_delivered_message_id: deliveredAtLeast(lastId),
+        })
 
       // Les autres voient leurs coches passer à « lu »
       transmit.broadcast(`conversations/${conversation.id}/messages`, {
@@ -126,21 +131,16 @@ export default class ConversationsController {
       }
     }
 
-    // Où en est la lecture des autres membres ?
-    const readMap: Record<number, number> = {}
-    let minRead = 0
-    let first = true
+    // Où en sont la réception et la lecture des autres membres ?
+    const { reads: readMap, delivered: deliveredMap } = this.progressOf(members, auth.user!.id)
+    const minRead = this.minOf(readMap)
+    const minDelivered = this.minOf(deliveredMap)
 
-    for (const member of members) {
-      if (member.id !== auth.user!.id) {
-        const lastRead = member.$extras.pivot_last_read_message_id || 0
-        readMap[member.id] = lastRead
-        if (first || lastRead < minRead) {
-          minRead = lastRead
-          first = false
-        }
-      }
-    }
+    // Blocage, seulement pour une conversation privée
+    const partnerId = conversation.partnerId(auth.user!.id)
+    const block = partnerId
+      ? await UserBlock.between(auth.user!.id, partnerId)
+      : { iBlocked: false, blockedMe: false, any: false }
 
     const currentIds = []
     for (const item of memberItems) {
@@ -173,7 +173,11 @@ export default class ConversationsController {
       conversationItems,
       current,
       minRead,
+      minDelivered,
+      partnerId,
+      block,
       readJson: JSON.stringify(readMap),
+      deliveredJson: JSON.stringify(deliveredMap),
     })
   }
 
@@ -197,7 +201,10 @@ export default class ConversationsController {
         .related('members')
         .pivotQuery()
         .where('user_id', auth.user!.id)
-        .update({ last_read_message_id: last.id })
+        .update({
+          last_read_message_id: last.id,
+          last_delivered_message_id: deliveredAtLeast(last.id),
+        })
 
       transmit.broadcast(`conversations/${conversation.id}/messages`, {
         type: 'read',
@@ -229,20 +236,50 @@ export default class ConversationsController {
       .query()
       .whereNull('conversation_members.left_at')
 
-    const map: Record<number, number> = {}
+    return response.json(this.progressOf(members, auth.user!.id))
+  }
+
+  /**
+   * Pour chaque autre membre : dernier message lu et dernier message reçu
+   * (un message lu est forcément reçu)
+   */
+  private progressOf(members: User[], meId: number) {
+    const reads: Record<number, number> = {}
+    const delivered: Record<number, number> = {}
+
     for (const member of members) {
-      if (member.id !== auth.user!.id) {
-        map[member.id] = member.$extras.pivot_last_read_message_id || 0
+      if (member.id === meId) {
+        continue
       }
+      const read = member.$extras.pivot_last_read_message_id || 0
+      const received = member.$extras.pivot_last_delivered_message_id || 0
+      reads[member.id] = read
+      delivered[member.id] = Math.max(read, received)
     }
 
-    return response.json(map)
+    return { reads, delivered }
+  }
+
+  /**
+   * Le plus petit identifiant : un message est lu (ou reçu) quand TOUS les autres l'ont lu (ou reçu)
+   */
+  private minOf(map: Record<number, number>) {
+    const values = Object.values(map)
+    return values.length > 0 ? Math.min(...values) : 0
   }
 
   async typing({ auth, params, response }: HttpContext) {
     const conversation = await Conversation.findOrFail(params.id)
     if (!(await conversation.isMember(auth.user!))) {
       throw new ForbiddenException()
+    }
+
+    const partnerId = conversation.partnerId(auth.user!.id)
+    if (partnerId) {
+      const block = await UserBlock.between(auth.user!.id, partnerId)
+      if (block.any) {
+        return response.noContent()
+      }
     }
 
     transmit.broadcast(`conversations/${conversation.id}/messages`, {

@@ -39,6 +39,8 @@ Projet réalisé pour Kadea Academy, dans le cadre du capstone de la formation d
 - Réinitialisation du mot de passe par e-mail
 - Modification du profil : nom, photo de profil (type et taille vérifiés) et mot de passe (l'ancien est demandé)
 - Recherche d'un utilisateur par son nom pour démarrer une conversation
+- Blocage d'un utilisateur depuis une conversation privée : il ne peut plus m'envoyer de nouveaux messages (ni modifier les anciens), et nous ne voyons plus la présence ni l'indication « écrit… » de l'autre
+- Liste des utilisateurs bloqués dans le profil, avec un bouton pour les débloquer
 
 ### Conversations privées
 
@@ -66,7 +68,7 @@ Projet réalisé pour Kadea Academy, dans le cadre du capstone de la formation d
 
 ### Fonctionnalités avancées
 
-- **Statut des messages** : ✓ envoyé, ✓✓ lu (dans un groupe, quand tous les autres membres l'ont lu), dans la conversation et devant l'aperçu de la liste
+- **Statut des messages** : ✓ envoyé, ✓✓ gris reçu (le message est arrivé sur l'appareil du destinataire), ✓✓ bleu lu. Dans un groupe, un message est reçu ou lu quand tous les autres membres l'ont reçu ou lu. Le statut s'affiche dans la conversation et devant l'aperçu de la liste
 - **Messages non lus** : pastille avec le nombre dans la liste, date et aperçu mis en évidence, total sur l'icône « Discussions » et dans le titre de l'onglet
 - **Présence et saisie** : pastille verte « en ligne » pour les contacts d'une conversation privée, indication « écrit… » dans une bulle
 - **Recherche dans les messages** : recherche d'un mot dans toutes ses conversations, avec extrait surligné ; le résultat ouvre la conversation au bon message
@@ -93,8 +95,6 @@ Projet réalisé pour Kadea Academy, dans le cadre du capstone de la formation d
 ## Ce qui n'est pas réalisé
 
 - Partage de fichiers et d'images dans les messages
-- Blocage d'un utilisateur
-- Statut « reçu » (distinct de « envoyé » et « lu »)
 
 ---
 
@@ -182,7 +182,9 @@ erDiagram
   conversations ||--o{ messages : "contient"
   users ||--o{ user_tokens : "possède"
   users ||--o{ conversations : "crée"
-  messages o|--o{ conversation_members : "dernier message lu"
+  messages o|--o{ conversation_members : "dernier message lu / reçu"
+  users ||--o{ user_blocks : "bloque"
+  users ||--o{ user_blocks : "est bloqué"
 
   users {
     int id PK
@@ -224,6 +226,14 @@ erDiagram
     timestamp joined_at
     timestamp left_at
     int last_read_message_id FK
+    int last_delivered_message_id FK
+  }
+
+  user_blocks {
+    int id PK
+    int blocker_id FK
+    int blocked_id FK
+    timestamp created_at
   }
 
   messages {
@@ -243,7 +253,8 @@ Points de conception :
 
 - **Un seul type de conversation** pour le privé et le groupe : un message appartient à une conversation, quelle que soit sa nature.
 - **`private_key`** (par exemple `3:7`, les deux identifiants triés) est unique : il empêche deux conversations privées entre les mêmes personnes.
-- **`conversation_members`** décide de l'accès : elle contient le rôle (`admin` ou `member`), `left_at` (rempli quand quelqu'un quitte un groupe ou en est retiré, ce qui conserve l'historique) et `last_read_message_id`, qui sert aux messages non lus et aux coches de lecture.
+- **`conversation_members`** décide de l'accès : elle contient le rôle (`admin` ou `member`), `left_at` (rempli quand quelqu'un quitte un groupe ou en est retiré, ce qui conserve l'historique), `last_read_message_id`, qui sert aux messages non lus et aux coches de lecture, et `last_delivered_message_id` pour le statut « reçu ».
+- **`user_blocks`** : une ligne par blocage (qui bloque, qui est bloqué), unique pour chaque paire. Le blocage ne s'applique qu'aux conversations privées.
 - **`deleted_at`** : un message supprimé n'est pas effacé, il est marqué, pour afficher l'indication à sa place. **`edited_at`** distingue une modification d'une simple mise à jour technique.
 
 ---
@@ -252,10 +263,12 @@ Points de conception :
 
 Le serveur utilise Transmit (Server-Sent Events) avec deux sortes de canaux :
 
-- **`conversations/:id/messages`** : nouveaux messages, suppressions, modifications, lectures, saisie en cours et changements de membres. L'abonnement est réservé aux membres de la conversation, avec la même règle que pour l'affichage de la page.
+- **`conversations/:id/messages`** : nouveaux messages, suppressions, modifications, réceptions, lectures, saisie en cours, changements de membres et blocages. L'abonnement est réservé aux membres de la conversation, avec la même règle que pour l'affichage de la page.
 - **`users/:id`** : canal personnel, que seul son propriétaire peut écouter. Il sert à mettre à jour en direct la liste des conversations (nouveau message, nouvelle conversation, lecture).
 
 La présence en ligne repose sur un signal envoyé toutes les 25 secondes et retenu en mémoire du serveur : elle fonctionne avec un seul serveur, et peut avoir jusqu'à une minute de retard.
+
+Le statut « reçu » est enregistré dès que le navigateur du destinataire est ouvert sur l'application : à son arrivée, à chaque signal de présence et à chaque nouvel événement sur son canal personnel. Un message lu est toujours considéré comme reçu.
 
 ---
 
