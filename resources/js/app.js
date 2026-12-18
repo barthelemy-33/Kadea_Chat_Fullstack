@@ -115,8 +115,6 @@ Alpine.data('chatRoom', function (channel, csrfToken, me, isGroup, initialReads)
             this.onRead(data)
           } else if (data.type === 'typing') {
             this.onTyping(data)
-          } else if (data.type === 'typing') {
-            this.onTyping(data)
           } else if (data.type === 'member_added' || data.type === 'member_removed') {
             this.membersChanged(data)
           } else {
@@ -129,10 +127,6 @@ Alpine.data('chatRoom', function (channel, csrfToken, me, isGroup, initialReads)
 
       // 3. Les options de confort, protégées : elles ne bloquent jamais les messages
       try {
-        const input = document.querySelector('.kc-composer input[name="content"]')
-        if (input) {
-          input.addEventListener('input', () => this.notifyTyping())
-        }
         this.refreshReads()
       } catch (error) {
         console.error('Kadea : options de confort', error)
@@ -289,6 +283,73 @@ Alpine.data('chatRoom', function (channel, csrfToken, me, isGroup, initialReads)
         this.markRead()
         this.stopTyping()
       }
+    },
+
+    markDeleted(data) {
+      const block = document.getElementById('message-' + data.id)
+      if (!block) {
+        return
+      }
+
+      // Même rendu que celui du serveur pour un message supprimé
+      const body = block.querySelector('[data-body]')
+      const indication = document.createElement('em')
+      indication.className = 'kc-deleted'
+      indication.textContent = 'Ce message a été supprimé le ' + data.deletedAt
+      body.replaceChildren(indication)
+
+      // Plus de menu, de formulaire de modification, de mention « (modifié) » ni de coches
+      for (const selector of ['[data-delete]', '.kc-edit', '[data-edited]', '[data-ticks]']) {
+        const el = block.querySelector(selector)
+        if (el) {
+          el.remove()
+        }
+      }
+
+      // Le formulaire de modification était peut-être ouvert
+      if (block._x_dataStack) {
+        Alpine.$data(block).editing = false
+      }
+    },
+
+    markEdited(data) {
+      const block = document.getElementById('message-' + data.id)
+      if (!block) {
+        return
+      }
+
+      const body = block.querySelector('[data-body]')
+      body.textContent = data.content
+
+      // Mon propre formulaire de modification garde le nouveau texte
+      const field = block.querySelector('.kc-edit input[name="content"]')
+      if (field) {
+        field.value = data.content
+      }
+
+      if (!block.querySelector('[data-edited]')) {
+        const mention = document.createElement('small')
+        mention.setAttribute('data-edited', '')
+        mention.textContent = '(modifié)'
+        const edit = block.querySelector('.kc-edit')
+        ;(edit || body).after(mention)
+      }
+    },
+
+    membersChanged(data) {
+      // Si c'est moi qui ai fait l'action, ma page se recharge déjà
+      if (data.by === me) {
+        return
+      }
+
+      // Si c'est moi qui suis retiré, je quitte la conversation
+      if (data.type === 'member_removed' && data.userId === me) {
+        window.location.href = '/dashboard'
+        return
+      }
+
+      // Sinon, la liste des membres a changé : on recharge la page
+      window.location.reload()
     },
 
     buildIncomingRow(data) {

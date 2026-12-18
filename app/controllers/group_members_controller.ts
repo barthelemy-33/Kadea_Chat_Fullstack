@@ -1,3 +1,4 @@
+import ForbiddenException from '#exceptions/forbidden_exception'
 import type { HttpContext } from '@adonisjs/core/http'
 import Conversation from '#models/conversation'
 import User from '#models/user'
@@ -9,7 +10,7 @@ export default class GroupMembersController {
     const conversation = await Conversation.findOrFail(params.id)
 
     if (conversation.type !== 'group' || !(await conversation.isAdmin(auth.user!))) {
-      return response.forbidden('Accès refusé')
+      throw new ForbiddenException()
     }
 
     const user = await User.query()
@@ -44,7 +45,7 @@ export default class GroupMembersController {
     const conversation = await Conversation.findOrFail(params.id)
 
     if (conversation.type !== 'group' || !(await conversation.isAdmin(auth.user!))) {
-      return response.forbidden('Accès refusé')
+      throw new ForbiddenException()
     }
 
     const userId = Number(params.userId)
@@ -77,7 +78,7 @@ export default class GroupMembersController {
 
     // Seulement un groupe, et seulement un membre
     if (conversation.type !== 'group' || !(await conversation.isMember(me))) {
-      return response.forbidden('Accès refusé')
+      throw new ForbiddenException()
     }
 
     // Un admin ne peut pas quitter son groupe

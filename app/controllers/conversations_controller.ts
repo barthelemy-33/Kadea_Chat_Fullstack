@@ -1,3 +1,4 @@
+import ForbiddenException from '#exceptions/forbidden_exception'
 import type { HttpContext } from '@adonisjs/core/http'
 import User from '#models/user'
 import Conversation from '#models/conversation'
@@ -73,10 +74,10 @@ export default class ConversationsController {
     return response.redirect().toRoute('conversations.show', { id: conversation.id })
   }
 
-  async show({ auth, view, params, response }: HttpContext) {
+  async show({ auth, view, params }: HttpContext) {
     const conversation = await Conversation.findOrFail(params.id)
     if (!(await conversation.isMember(auth.user!))) {
-      return response.forbidden('Accès refusé')
+      throw new ForbiddenException()
     }
 
     const messages = await conversation
@@ -183,7 +184,7 @@ export default class ConversationsController {
   async markRead({ auth, params, response }: HttpContext) {
     const conversation = await Conversation.findOrFail(params.id)
     if (!(await conversation.isMember(auth.user!))) {
-      return response.forbidden('Accès refusé')
+      throw new ForbiddenException()
     }
 
     const last = await Message.query()
@@ -220,7 +221,7 @@ export default class ConversationsController {
   async reads({ auth, params, response }: HttpContext) {
     const conversation = await Conversation.findOrFail(params.id)
     if (!(await conversation.isMember(auth.user!))) {
-      return response.abort('Accès refusé', 403)
+      throw new ForbiddenException()
     }
 
     const members = await conversation
@@ -241,7 +242,7 @@ export default class ConversationsController {
   async typing({ auth, params, response }: HttpContext) {
     const conversation = await Conversation.findOrFail(params.id)
     if (!(await conversation.isMember(auth.user!))) {
-      return response.abort('Accès refusé', 403)
+      throw new ForbiddenException()
     }
 
     transmit.broadcast(`conversations/${conversation.id}/messages`, {

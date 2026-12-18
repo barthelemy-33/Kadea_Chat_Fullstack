@@ -101,7 +101,7 @@ Projet réalisé pour Kadea Academy, dans le cadre du capstone de la formation d
 
 ### Prérequis
 
-- Node.js 20.6 ou plus récent
+- Node.js 24 ou plus récent
 - PostgreSQL
 - Un compte SMTP de test pour recevoir les e-mails de confirmation (par exemple Mailtrap)
 
@@ -122,14 +122,7 @@ cp .env.example .env
 node ace generate:key
 ```
 
-Crée ensuite une base de données PostgreSQL vide, puis renseigne le fichier `.env`. Pour un lancement en local :
-
-```
-NODE_ENV=development
-HOST=localhost
-APP_URL=http://localhost:3333
-MAIL_MAILER=smtp
-```
+Crée ensuite une base de données PostgreSQL vide, puis renseigne dans `.env` les accès à la base (`DB_*`) et au serveur SMTP de test (`SMTP_*`, `MAIL_FROM_ADDRESS`). Les autres valeurs de `.env.example` sont déjà prévues pour un lancement en local.
 
 Puis :
 
@@ -147,7 +140,7 @@ L'application est disponible sur http://localhost:3333. Les variables Cloudinary
 
 ## Variables d'environnement
 
-Le fichier `.env.example` liste toutes les variables, sans valeurs secrètes.
+Le fichier `.env.example` liste toutes les variables, sans valeurs secrètes, avec des valeurs adaptées au développement local. En production, il faut au minimum changer `NODE_ENV=production`, `HOST=0.0.0.0`, `APP_URL` (adresse publique du site) et `MAIL_MAILER=brevo`.
 
 | Variable                                                               | Rôle                                                                   |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -262,8 +255,6 @@ Le serveur utilise Transmit (Server-Sent Events) avec deux sortes de canaux :
 - **`users/:id`** : canal personnel, que seul son propriétaire peut écouter. Il sert à mettre à jour en direct la liste des conversations (nouveau message, nouvelle conversation, lecture).
 
 La présence en ligne repose sur un signal envoyé toutes les 25 secondes et retenu en mémoire du serveur : elle fonctionne avec un seul serveur, et peut avoir jusqu'à une minute de retard.
-
----
 
 ---
 

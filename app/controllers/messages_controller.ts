@@ -1,3 +1,4 @@
+import ForbiddenException from '#exceptions/forbidden_exception'
 import Conversation from '#models/conversation'
 import type { HttpContext } from '@adonisjs/core/http'
 import { messageValidator } from '#validators/message'
@@ -14,7 +15,7 @@ export default class MessagesController {
     // Verification d'user s'il fait partir une conversation
 
     if (!(await conversation.isMember(auth.user!))) {
-      return response.forbidden('Accès refusé')
+      throw new ForbiddenException()
     }
 
     // Verification du message
@@ -62,7 +63,7 @@ export default class MessagesController {
     const conversation = await Conversation.findOrFail(message.conversationId)
 
     if (message.senderId !== auth.user!.id || !(await conversation.isMember(auth.user!))) {
-      return response.forbidden('Accès refusé')
+      throw new ForbiddenException()
     }
 
     const deletedAt = DateTime.now()
@@ -89,7 +90,7 @@ export default class MessagesController {
       message.deletedAt ||
       !(await conversation.isMember(auth.user!))
     ) {
-      return response.forbidden('Accès refusé')
+      throw new ForbiddenException()
     }
 
     const { content } = await request.validateUsing(messageValidator)
