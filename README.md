@@ -34,6 +34,7 @@ Projet réalisé pour Kadea Academy, dans le cadre du capstone de la formation d
 - Création de compte (nom, adresse e-mail, mot de passe)
 - E-mail de confirmation avec un lien à usage unique, valable 24 heures
 - Connexion refusée tant que l'adresse e-mail n'est pas confirmée
+- Renvoi du lien de confirmation s'il n'est pas arrivé ou a expiré (un envoi par minute au plus, seul le dernier lien reste valable)
 - Connexion et déconnexion
 - Réinitialisation du mot de passe par e-mail
 - Modification du profil : nom, photo de profil (type et taille vérifiés) et mot de passe (l'ancien est demandé)
